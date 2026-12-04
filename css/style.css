@@ -1138,10 +1138,19 @@ body {
   text-decoration: none;
 }
 
-/* 軽い強調（太字）行のスタイル */
+/* 軽い強調（太字＋薄い網掛け）行のスタイル */
 .preview-data-table tr.row-bold td {
+  background-color: #f1f5f9 !important;
   font-weight: 700;
   color: #0f172a;
+}
+
+.preview-data-table tr.row-bold:hover td {
+  background-color: #e2e8f0 !important;
+}
+
+.preview-data-table tr.row-bold td:first-child {
+  border-left: 3px solid #64748b;
 }
 
 /* 強調行のスタイル */

@@ -85,14 +85,18 @@ class ScatterPlot {
         labelBgOpacity: '0.95',
         labelBorder: '#cbd5e1',
         labelText: '#0f172a',
-        // 強調表示スタイル (コーラルオレンジ)
+        // 軽い強調スタイル (太字＋薄い網掛け)
+        boldLabelBg: '#e2e8f0',
+        boldLabelBorder: '#64748b',
+        boldLabelText: '#0f172a',
+        // 強調表示スタイル (コーラルオレンジ塗りつぶし＋白抜き文字)
         hlPoint: '#ea580c',
         hlPointStroke: '#ffffff',
         hlLine: '#ea580c',
-        hlLabelBg: '#fff7ed',
-        hlLabelBorder: '#ea580c',
-        hlLabelText: '#c2410c',
-        hlShadow: 'drop-shadow(0 1px 2px rgba(234, 88, 12, 0.4))'
+        hlLabelBg: '#ea580c',
+        hlLabelBorder: '#c2410c',
+        hlLabelText: '#ffffff',
+        hlShadow: 'drop-shadow(0 2px 4px rgba(234, 88, 12, 0.35))'
       },
       emerald: {
         bg: '#ffffff',
@@ -116,14 +120,18 @@ class ScatterPlot {
         labelBgOpacity: '0.95',
         labelBorder: '#a7f3d0',
         labelText: '#064e3b',
-        // 強調表示スタイル (ローズレッド)
+        // 軽い強調スタイル (太字＋薄いミント網掛け)
+        boldLabelBg: '#d1fae5',
+        boldLabelBorder: '#34d399',
+        boldLabelText: '#064e3b',
+        // 強調表示スタイル (ローズレッド塗りつぶし＋白抜き文字)
         hlPoint: '#e11d48',
         hlPointStroke: '#ffffff',
         hlLine: '#e11d48',
-        hlLabelBg: '#fff1f2',
-        hlLabelBorder: '#f43f5e',
-        hlLabelText: '#be123c',
-        hlShadow: 'drop-shadow(0 1px 2px rgba(225, 29, 72, 0.4))'
+        hlLabelBg: '#e11d48',
+        hlLabelBorder: '#be123c',
+        hlLabelText: '#ffffff',
+        hlShadow: 'drop-shadow(0 2px 4px rgba(225, 29, 72, 0.35))'
       },
       vibrant: {
         bg: '#ffffff',
@@ -147,14 +155,18 @@ class ScatterPlot {
         labelBgOpacity: '0.95',
         labelBorder: '#d8b4fe',
         labelText: '#3b0764',
-        // 強調表示スタイル (ブライトオレンジ)
-        hlPoint: '#f97316',
+        // 軽い強調スタイル (太字＋薄いラベンダー網掛け)
+        boldLabelBg: '#ede9fe',
+        boldLabelBorder: '#a78bfa',
+        boldLabelText: '#3b0764',
+        // 強調表示スタイル (ディープオレンジ塗りつぶし＋白抜き文字)
+        hlPoint: '#ea580c',
         hlPointStroke: '#ffffff',
-        hlLine: '#f97316',
-        hlLabelBg: '#fff7ed',
-        hlLabelBorder: '#ea580c',
-        hlLabelText: '#c2410c',
-        hlShadow: 'drop-shadow(0 1px 2px rgba(249, 115, 22, 0.4))'
+        hlLine: '#ea580c',
+        hlLabelBg: '#ea580c',
+        hlLabelBorder: '#c2410c',
+        hlLabelText: '#ffffff',
+        hlShadow: 'drop-shadow(0 2px 4px rgba(234, 88, 12, 0.35))'
       },
       academic: {
         bg: '#ffffff',
@@ -179,6 +191,10 @@ class ScatterPlot {
         labelBgOpacity: '0.95',
         labelBorder: '#737373',
         labelText: '#171717',
+        // 軽い強調スタイル (太字＋薄いグレー網掛け)
+        boldLabelBg: '#e5e5e5',
+        boldLabelBorder: '#525252',
+        boldLabelText: '#000000',
         // 強調表示スタイル (有彩色ゼロ: 純黒プロット ＆ 反転黒ベタ白抜きラベル)
         hlPoint: '#000000',
         hlPointStroke: '#ffffff',
@@ -1189,11 +1205,17 @@ class ScatterPlot {
       svg.appendChild(legendGroup);
     }
 
-    // 9. ラベルの描画グループ (最前面・ドラッグ可能)
+    // 9. ラベルの描画グループ (最前面・ドラッグ可能: 通常 → 太字 → 強調の順で手前に描画)
     const labelsGroup = document.createElementNS(svgNS, "g");
     labelsGroup.setAttribute("class", "plot-labels");
 
-    labels.forEach(label => {
+    const sortedLabels = [...labels].sort((a, b) => {
+      const rankA = a.isHighlighted ? 2 : (a.isBold ? 1 : 0);
+      const rankB = b.isHighlighted ? 2 : (b.isBold ? 1 : 0);
+      return rankA - rankB;
+    });
+
+    sortedLabels.forEach(label => {
       if (!label.visible) return;
 
       const g = document.createElementNS(svgNS, "g");
@@ -1201,7 +1223,7 @@ class ScatterPlot {
       g.setAttribute("transform", `translate(${label.lx}, ${label.ly})`);
       g.style.cursor = "move";
 
-      // ラベル背景のピル
+      // ラベル背景のピル (通常: 白背景 / 太字: 薄い網掛け / 強調: アクセント色塗りつぶし)
       const isHl = !!label.isHighlighted;
       const isBold = !!label.isBold;
       const rect = document.createElementNS(svgNS, "rect");
@@ -1210,12 +1232,25 @@ class ScatterPlot {
       rect.setAttribute("width", label.width);
       rect.setAttribute("height", label.height);
       rect.setAttribute("rx", "4");
-      rect.setAttribute("fill", isHl ? (theme.hlLabelBg || "#fff7ed") : (theme.labelBg || "#ffffff"));
-      rect.setAttribute("fill-opacity", isHl ? "1" : (theme.labelBgOpacity || "0.95"));
-      rect.setAttribute("stroke", isHl ? (theme.hlLabelBorder || "#ea580c") : theme.labelBorder);
-      rect.setAttribute("stroke-width", isHl ? "2" : "1");
+      rect.setAttribute(
+        "fill",
+        isHl
+          ? (theme.hlLabelBg || "#ea580c")
+          : (isBold ? (theme.boldLabelBg || "#e2e8f0") : (theme.labelBg || "#ffffff"))
+      );
+      rect.setAttribute(
+        "fill-opacity",
+        isHl ? "1" : (isBold ? "0.96" : (theme.labelBgOpacity || "0.95"))
+      );
+      rect.setAttribute(
+        "stroke",
+        isHl
+          ? (theme.hlLabelBorder || "#c2410c")
+          : (isBold ? (theme.boldLabelBorder || "#64748b") : theme.labelBorder)
+      );
+      rect.setAttribute("stroke-width", isHl ? "1.5" : (isBold ? "1.2" : "1"));
       if (isHl && theme.hlShadow && theme.hlShadow !== 'none') {
-        rect.style.filter = "drop-shadow(0 1px 2px rgba(0, 0, 0, 0.15))";
+        rect.style.filter = theme.hlShadow;
       } else {
         rect.style.filter = "none";
       }
@@ -1227,7 +1262,12 @@ class ScatterPlot {
       txt.setAttribute("y", "0");
       txt.setAttribute("dy", "0.32em");
       txt.setAttribute("text-anchor", "middle");
-      txt.setAttribute("fill", isHl ? (theme.hlLabelText || "#c2410c") : theme.labelText);
+      txt.setAttribute(
+        "fill",
+        isHl
+          ? (theme.hlLabelText || "#ffffff")
+          : (isBold ? (theme.boldLabelText || theme.labelText) : theme.labelText)
+      );
       txt.setAttribute("font-size", this.options.fontSize);
       txt.setAttribute("font-weight", (isHl || isBold) ? "bold" : "normal");
       txt.setAttribute("font-family", "system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans JP', 'Hiragino Sans', 'Meiryo', sans-serif");

@@ -1309,8 +1309,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let headHtml = '<tr>';
     headHtml += `<th class="chk-col-header" title="すべて作図対象にする / 除外する"><div class="chk-header-inner"><span class="chk-header-label">作図</span><input type="checkbox" id="chkHeaderSelectAll" ${allActive ? 'checked' : ''} style="cursor: pointer; width: 15px; height: 15px;"></div></th>`;
     headHtml += `<th class="chk-col-header" title="個別ラベルを一括選択 / 全解除"><div class="chk-header-inner"><span class="chk-header-label">ラベル</span><input type="checkbox" id="chkHeaderSelectAllLabels" ${allLabeled ? 'checked' : ''} style="cursor: pointer; width: 15px; height: 15px; accent-color: #0284c7;"></div></th>`;
-    headHtml += `<th class="chk-col-header" title="軽い強調（ラベル文字を太字にする）"><div class="chk-header-inner"><span class="chk-header-label">太字</span></div></th>`;
-    headHtml += `<th class="chk-col-header" title="図上で強調表示 (ハイライト)"><div class="chk-header-inner"><span class="chk-header-label header-label-hl">★強調</span></div></th>`;
+    headHtml += `<th class="chk-col-header" title="軽い強調（太字＋薄い網掛け）"><div class="chk-header-inner"><span class="chk-header-label">太字</span></div></th>`;
+    headHtml += `<th class="chk-col-header" title="強い強調（色塗りつぶし＋白抜き文字）"><div class="chk-header-inner"><span class="chk-header-label header-label-hl">★強調</span></div></th>`;
     headHtml += '<th class="row-num-cell">#</th>';
 
     columns.forEach(col => {
@@ -1373,8 +1373,8 @@ document.addEventListener('DOMContentLoaded', () => {
       bodyHtml += `<tr class="${rowClasses.join(' ')}" data-row-id="${r._rowId}">`;
       bodyHtml += `<td class="chk-cell"><input type="checkbox" class="chk-row-plot" data-row-id="${r._rowId}" ${isPlot ? 'checked' : ''} title="作図対象に含める"></td>`;
       bodyHtml += `<td class="chk-cell"><input type="checkbox" class="chk-row-label" data-row-id="${r._rowId}" ${isLabeled ? 'checked' : ''} title="個別ラベルを表示"></td>`;
-      bodyHtml += `<td class="chk-cell"><input type="checkbox" class="chk-row-bold" data-row-id="${r._rowId}" ${isBold ? 'checked' : ''} title="軽い強調（ラベル文字を太字にする）"></td>`;
-      bodyHtml += `<td class="chk-cell"><input type="checkbox" class="chk-row-highlight" data-row-id="${r._rowId}" ${isHl ? 'checked' : ''} title="図上で強調表示"></td>`;
+      bodyHtml += `<td class="chk-cell"><input type="checkbox" class="chk-row-bold" data-row-id="${r._rowId}" ${isBold ? 'checked' : ''} title="軽い強調（太字＋薄い網掛け）"></td>`;
+      bodyHtml += `<td class="chk-cell"><input type="checkbox" class="chk-row-highlight" data-row-id="${r._rowId}" ${isHl ? 'checked' : ''} title="強い強調（色塗りつぶし＋白抜き文字）"></td>`;
       bodyHtml += `<td class="row-num-cell">${r._rowId + 1}</td>`;
 
       columns.forEach(col => {
