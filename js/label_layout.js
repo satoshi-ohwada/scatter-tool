@@ -36,12 +36,16 @@ class LabelLayoutEngine {
     this.labels = points.map((p, idx) => {
       const name = String(p.name || `点${idx + 1}`);
       const isHl = !!p.isHighlighted;
+      const isBold = !!p.isBold;
       // おおよその文字幅と高さを計算 (日本語全角約12px, 半角約7px)
       let w = 0;
       for (let i = 0; i < name.length; i++) {
         w += name.charCodeAt(i) > 255 ? fontSize * 1.05 : fontSize * 0.65;
       }
-      w += isHl ? 18 : 10; // 強調ラベルは太字枠線とドロップシャドウを考慮し左右パディングをゆったり確保
+      if (isBold && !isHl) {
+        w *= 1.05; // 太字による文字幅のわずかな増加分を補正
+      }
+      w += isHl ? 18 : (isBold ? 12 : 10); // 強調ラベルは太字枠線とドロップシャドウを考慮し左右パディングをゆったり確保
       const h = fontSize + (isHl ? 12 : 9); // 上下に均等な余白を確保し、整数ピクセルで囲み中央に完全配置
 
       // 表示判定
@@ -49,18 +53,18 @@ class LabelLayoutEngine {
       if (mode === 'none') {
         visible = false;
       } else if (mode === 'custom') {
-        visible = !!p.isLabeled || !!p.isHighlighted;
+        visible = !!p.isLabeled || isBold || isHl;
       } else if (mode === 'outliers') {
-        visible = !!p.isOutlier || !!p.isLabeled;
+        visible = !!p.isOutlier || !!p.isLabeled || isBold;
       } else if (mode === 'top5') {
-        visible = (p.rankX <= 5 || p.rankY <= 5) || !!p.isLabeled;
+        visible = (p.rankX <= 5 || p.rankY <= 5) || !!p.isLabeled || isBold;
       } else if (mode === 'top10') {
-        visible = (p.rankX <= 10 || p.rankY <= 10) || !!p.isLabeled;
+        visible = (p.rankX <= 10 || p.rankY <= 10) || !!p.isLabeled || isBold;
       } else if (mode === 'all') {
         visible = true;
       }
       // 強調指定された行はどの表示モードであっても常にラベルを表示
-      if (p.isHighlighted) {
+      if (isHl) {
         visible = true;
       }
 
@@ -91,6 +95,7 @@ class LabelLayoutEngine {
         userMoved,
         visible,
         isLabeled: !!p.isLabeled,
+        isBold,
         isHighlighted: isHl
       };
     });

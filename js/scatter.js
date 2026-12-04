@@ -973,6 +973,7 @@ class ScatterPlot {
         rankX: r._rankX,
         rankY: r._rankY,
         isLabeled: !!r._labeled,
+        isBold: !!r._bold,
         isHighlighted: !!r._highlighted
       };
     });
@@ -1202,6 +1203,7 @@ class ScatterPlot {
 
       // ラベル背景のピル
       const isHl = !!label.isHighlighted;
+      const isBold = !!label.isBold;
       const rect = document.createElementNS(svgNS, "rect");
       rect.setAttribute("x", -label.width / 2);
       rect.setAttribute("y", -label.height / 2);
@@ -1227,7 +1229,7 @@ class ScatterPlot {
       txt.setAttribute("text-anchor", "middle");
       txt.setAttribute("fill", isHl ? (theme.hlLabelText || "#c2410c") : theme.labelText);
       txt.setAttribute("font-size", this.options.fontSize);
-      txt.setAttribute("font-weight", isHl ? "bold" : "normal");
+      txt.setAttribute("font-weight", (isHl || isBold) ? "bold" : "normal");
       txt.setAttribute("font-family", "system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans JP', 'Hiragino Sans', 'Meiryo', sans-serif");
       txt.textContent = label.name;
       g.appendChild(txt);

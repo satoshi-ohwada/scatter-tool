@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
     currentStats: null,
     excludedRowIds: new Set(),    // 作図から除外する行ID
     labeledRowIds: new Set(),     // 個別ラベル表示指定する行ID
+    boldRowIds: new Set(),        // 軽い強調（ラベル文字太字）する行ID
     highlightedRowIds: new Set()  // 図上で強調する行ID
   };
 
@@ -131,6 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btnModalSelectAll: document.getElementById('btnModalSelectAll'),
     btnModalDeselectAll: document.getElementById('btnModalDeselectAll'),
     btnModalClearLabels: document.getElementById('btnModalClearLabels'),
+    btnModalClearBold: document.getElementById('btnModalClearBold'),
     btnModalClearHighlight: document.getElementById('btnModalClearHighlight'),
 
     // 貼り付けモーダル
@@ -241,12 +243,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const options = getPlotOptions();
 
-    // 作図対象として選択されている行のみを抽出・ラベルフラグ・強調フラグを付与
+    // 作図対象として選択されている行のみを抽出・ラベルフラグ・太字フラグ・強調フラグを付与
     const activeRows = state.tableData.rows
       .filter(r => !state.excludedRowIds.has(r._rowId))
       .map(r => ({
         ...r,
         _labeled: state.labeledRowIds.has(r._rowId),
+        _bold: state.boldRowIds.has(r._rowId),
         _highlighted: state.highlightedRowIds.has(r._rowId)
       }));
 
@@ -415,6 +418,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.tableData = parsedTable;
     state.excludedRowIds.clear();
     state.labeledRowIds.clear();
+    state.boldRowIds.clear();
     state.highlightedRowIds.clear();
     if (state.scatterPlot) {
       state.scatterPlot.resetPositions();
@@ -572,6 +576,7 @@ document.addEventListener('DOMContentLoaded', () => {
       elements.selectLabelMode.value = 'custom';
 
       // 3. 強調表示: 青森県のみ強調 (★)
+      state.boldRowIds.clear();
       state.highlightedRowIds.clear();
       const aomoriRow = table.rows.find(r => r['都道府県'] === '青森県');
       if (aomoriRow) {
@@ -1249,13 +1254,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const total = state.tableData.rows.length;
     const active = total - state.excludedRowIds.size;
     const labeled = state.labeledRowIds.size;
+    const bold = state.boldRowIds.size;
     const hl = state.highlightedRowIds.size;
     let countToShow = filteredCount;
     if (countToShow === null && elements.modalSearch && elements.modalSearch.value.trim() !== '') {
       countToShow = elements.dataTableBody.querySelectorAll('tr[data-row-id]').length;
     }
     const filterInfo = (countToShow !== null && countToShow !== total) ? ` (一致: ${countToShow}件)` : '';
-    elements.modalDataCount.textContent = `作図対象: ${active}/${total}件 | 🏷️ラベル: ${labeled}件 | ★強調: ${hl}件${filterInfo}`;
+    elements.modalDataCount.textContent = `作図対象: ${active}/${total}件 | 🏷️ラベル: ${labeled}件 | B太字: ${bold}件 | ★強調: ${hl}件${filterInfo}`;
     syncHeaderCheckbox();
   }
 
@@ -1299,11 +1305,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const allActive = rows.length > 0 && state.excludedRowIds.size === 0;
     const allLabeled = rows.length > 0 && rows.every(r => state.labeledRowIds.has(r._rowId));
 
-    // ヘッダー作成 (作図チェック、ラベルチェック、強調チェック、行番号、各列)
+    // ヘッダー作成 (作図チェック、ラベルチェック、太字チェック、強調チェック、行番号、各列)
     let headHtml = '<tr>';
-    headHtml += `<th class="chk-col-header" title="すべて作図対象にする / 除外する"><input type="checkbox" id="chkHeaderSelectAll" ${allActive ? 'checked' : ''} style="cursor: pointer; width: 15px; height: 15px;"></th>`;
-    headHtml += `<th class="chk-col-header" title="個別ラベルを一括選択 / 全解除"><input type="checkbox" id="chkHeaderSelectAllLabels" ${allLabeled ? 'checked' : ''} style="cursor: pointer; width: 15px; height: 15px; accent-color: #0284c7;"></th>`;
-    headHtml += `<th class="chk-col-header" title="図上で強調表示 (ハイライト)">★</th>`;
+    headHtml += `<th class="chk-col-header" title="すべて作図対象にする / 除外する"><div class="chk-header-inner"><span class="chk-header-label">作図</span><input type="checkbox" id="chkHeaderSelectAll" ${allActive ? 'checked' : ''} style="cursor: pointer; width: 15px; height: 15px;"></div></th>`;
+    headHtml += `<th class="chk-col-header" title="個別ラベルを一括選択 / 全解除"><div class="chk-header-inner"><span class="chk-header-label">ラベル</span><input type="checkbox" id="chkHeaderSelectAllLabels" ${allLabeled ? 'checked' : ''} style="cursor: pointer; width: 15px; height: 15px; accent-color: #0284c7;"></div></th>`;
+    headHtml += `<th class="chk-col-header" title="軽い強調（ラベル文字を太字にする）"><div class="chk-header-inner"><span class="chk-header-label">太字</span></div></th>`;
+    headHtml += `<th class="chk-col-header" title="図上で強調表示 (ハイライト)"><div class="chk-header-inner"><span class="chk-header-label header-label-hl">★強調</span></div></th>`;
     headHtml += '<th class="row-num-cell">#</th>';
 
     columns.forEach(col => {
@@ -1348,7 +1355,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ボディ作成
     if (filteredRows.length === 0) {
-      elements.dataTableBody.innerHTML = `<tr><td colspan="${columns.length + 4}" style="text-align: center; padding: 24px; color: #94a3b8;">一致するデータが見つかりませんでした</td></tr>`;
+      elements.dataTableBody.innerHTML = `<tr><td colspan="${columns.length + 5}" style="text-align: center; padding: 24px; color: #94a3b8;">一致するデータが見つかりませんでした</td></tr>`;
       return;
     }
 
@@ -1356,14 +1363,17 @@ document.addEventListener('DOMContentLoaded', () => {
     filteredRows.forEach(r => {
       const isPlot = !state.excludedRowIds.has(r._rowId);
       const isLabeled = state.labeledRowIds.has(r._rowId);
+      const isBold = state.boldRowIds.has(r._rowId);
       const isHl = state.highlightedRowIds.has(r._rowId);
       const rowClasses = [];
       if (!isPlot) rowClasses.push('row-excluded');
+      if (isBold) rowClasses.push('row-bold');
       if (isHl) rowClasses.push('row-highlighted');
 
       bodyHtml += `<tr class="${rowClasses.join(' ')}" data-row-id="${r._rowId}">`;
       bodyHtml += `<td class="chk-cell"><input type="checkbox" class="chk-row-plot" data-row-id="${r._rowId}" ${isPlot ? 'checked' : ''} title="作図対象に含める"></td>`;
       bodyHtml += `<td class="chk-cell"><input type="checkbox" class="chk-row-label" data-row-id="${r._rowId}" ${isLabeled ? 'checked' : ''} title="個別ラベルを表示"></td>`;
+      bodyHtml += `<td class="chk-cell"><input type="checkbox" class="chk-row-bold" data-row-id="${r._rowId}" ${isBold ? 'checked' : ''} title="軽い強調（ラベル文字を太字にする）"></td>`;
       bodyHtml += `<td class="chk-cell"><input type="checkbox" class="chk-row-highlight" data-row-id="${r._rowId}" ${isHl ? 'checked' : ''} title="図上で強調表示"></td>`;
       bodyHtml += `<td class="row-num-cell">${r._rowId + 1}</td>`;
 
@@ -1410,6 +1420,16 @@ document.addEventListener('DOMContentLoaded', () => {
           state.labeledRowIds.add(rowId);
         } else {
           state.labeledRowIds.delete(rowId);
+        }
+        updateModalCount();
+        redrawChart();
+      } else if (target.classList.contains('chk-row-bold')) {
+        if (target.checked) {
+          state.boldRowIds.add(rowId);
+          if (tr) tr.classList.add('row-bold');
+        } else {
+          state.boldRowIds.delete(rowId);
+          if (tr) tr.classList.remove('row-bold');
         }
         updateModalCount();
         redrawChart();
@@ -1493,6 +1513,16 @@ document.addEventListener('DOMContentLoaded', () => {
       renderDataTable(elements.modalSearch ? elements.modalSearch.value : '');
       redrawChart();
       showToast('個別ラベルの指定をすべてクリアしました', 'info');
+    });
+  }
+
+  if (elements.btnModalClearBold) {
+    elements.btnModalClearBold.addEventListener('click', () => {
+      if (!state.tableData) return;
+      state.boldRowIds.clear();
+      renderDataTable(elements.modalSearch ? elements.modalSearch.value : '');
+      redrawChart();
+      showToast('すべての軽い強調（太字）を解除しました', 'info');
     });
   }
 
