@@ -55,6 +55,11 @@ document.addEventListener('DOMContentLoaded', () => {
     quadrantSplitHint: document.getElementById('quadrantSplitHint'),
     groupQuadrantWeight: document.getElementById('groupQuadrantWeight'),
     selectQuadrantWeight: document.getElementById('selectQuadrantWeight'),
+    groupQuadrantCustom: document.getElementById('groupQuadrantCustom'),
+    inputQuadrantCustomX: document.getElementById('inputQuadrantCustomX'),
+    inputQuadrantCustomY: document.getElementById('inputQuadrantCustomY'),
+    btnQuadrantSetZero: document.getElementById('btnQuadrantSetZero'),
+    btnQuadrantSetMean: document.getElementById('btnQuadrantSetMean'),
     chkQuadrantBg: document.getElementById('chkQuadrantBg'),
     chkQuadrantColorPoints: document.getElementById('chkQuadrantColorPoints'),
     chkLine45: document.getElementById('chkLine45'),
@@ -187,6 +192,8 @@ document.addEventListener('DOMContentLoaded', () => {
       showQuadrant: elements.chkQuadrant.checked,
       quadrantSplitType: elements.quadrantSplitType.value,
       quadrantWeightKey: elements.selectQuadrantWeight ? elements.selectQuadrantWeight.value : null,
+      quadrantCustomX: elements.inputQuadrantCustomX ? elements.inputQuadrantCustomX.value : null,
+      quadrantCustomY: elements.inputQuadrantCustomY ? elements.inputQuadrantCustomY.value : null,
       showQuadrantBg: elements.chkQuadrantBg.checked,
       colorPointsByQuadrant: elements.chkQuadrantColorPoints ? elements.chkQuadrantColorPoints.checked : false,
       quadrantLabels: {
@@ -367,13 +374,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const reg = stats.regression;
     const sign = reg.intercept >= 0 ? '+' : '-';
     let splitName = '平均値';
-    if (elements.quadrantSplitType.value === 'median') {
+    const splitType = elements.quadrantSplitType.value;
+    if (splitType === 'median') {
       splitName = '中央値';
-    } else if (elements.quadrantSplitType.value === 'geometric') {
+    } else if (splitType === 'geometric') {
       splitName = (stats.geomX !== null && stats.geomY !== null) ? '幾何平均' : '平均(幾何不可)';
-    } else if (elements.quadrantSplitType.value === 'weighted') {
+    } else if (splitType === 'weighted') {
       splitName = '加重平均';
+    } else if (splitType === 'custom') {
+      splitName = '基準値';
     }
+    const formatSplitSummary = (v) => splitType === 'custom' ? Number(v.toFixed(4)).toLocaleString() : v.toFixed(1);
 
     if (elements.summaryContent) {
       elements.summaryContent.innerHTML = `
@@ -388,7 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
           <div class="summary-item">
             <span class="summary-label">${splitName}X:</span>
-            <span class="summary-val">${stats.splitX.toFixed(1)}</span>
+            <span class="summary-val">${formatSplitSummary(stats.splitX)}</span>
           </div>
           <div class="summary-item">
             <span class="summary-label">決定係数 (R²):</span>
@@ -396,7 +407,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
           <div class="summary-item">
             <span class="summary-label">${splitName}Y:</span>
-            <span class="summary-val">${stats.splitY.toFixed(1)}</span>
+            <span class="summary-val">${formatSplitSummary(stats.splitY)}</span>
           </div>
           <div class="summary-item">
             <span class="summary-label">回帰式:</span>
@@ -420,6 +431,8 @@ document.addEventListener('DOMContentLoaded', () => {
     state.labeledRowIds.clear();
     state.boldRowIds.clear();
     state.highlightedRowIds.clear();
+    if (elements.inputQuadrantCustomX) elements.inputQuadrantCustomX.value = '';
+    if (elements.inputQuadrantCustomY) elements.inputQuadrantCustomY.value = '';
     if (state.scatterPlot) {
       state.scatterPlot.resetPositions();
     }
@@ -837,7 +850,8 @@ document.addEventListener('DOMContentLoaded', () => {
     mean: '💡 基本・標準：全体バランスを把握したいときに最適',
     median: '💡 外れ値対策：極端な大企業・大都市があるときや、上下半々に分けたいとき',
     geometric: '💡 比率・倍率：前年比や売上成長率など「掛け算で変化する指標」のとき',
-    weighted: '💡 規模の重心：売上や人口などの「規模の差」を加味した実勢値で見たいとき'
+    weighted: '💡 規模の重心：売上や人口などの「規模の差」を加味した実勢値で見たいとき',
+    custom: '💡 目標値・任意基準：損益分岐点（0）や目標数値など、指定したX・Y値で4象限を区切りたいとき'
   };
 
   // 分割基準のヒント更新
@@ -847,11 +861,23 @@ document.addEventListener('DOMContentLoaded', () => {
     elements.quadrantSplitHint.textContent = QUADRANT_SPLIT_HINTS[type] || '';
   }
 
-  // 加重平均ウェイト属性選択の表示・非表示制御
-  function updateQuadrantWeightVisibility() {
-    if (!elements.groupQuadrantWeight) return;
-    const isWeighted = elements.quadrantSplitType.value === 'weighted';
-    elements.groupQuadrantWeight.style.display = isWeighted ? 'block' : 'none';
+  // 加重平均ウェイト属性選択・任意数値入力の表示制御
+  function updateQuadrantSubOptionsVisibility() {
+    const type = elements.quadrantSplitType ? elements.quadrantSplitType.value : 'mean';
+    if (elements.groupQuadrantWeight) {
+      elements.groupQuadrantWeight.style.display = type === 'weighted' ? 'block' : 'none';
+    }
+    if (elements.groupQuadrantCustom) {
+      const isCustom = type === 'custom';
+      elements.groupQuadrantCustom.style.display = isCustom ? 'block' : 'none';
+      // 初めて任意数値に切り替えた際、未入力なら現在の平均値を初期値としてセット
+      if (isCustom && state.currentStats && elements.inputQuadrantCustomX && elements.inputQuadrantCustomY) {
+        if (elements.inputQuadrantCustomX.value === '' && elements.inputQuadrantCustomY.value === '') {
+          elements.inputQuadrantCustomX.value = Number(state.currentStats.meanX.toFixed(2));
+          elements.inputQuadrantCustomY.value = Number(state.currentStats.meanY.toFixed(2));
+        }
+      }
+    }
   }
 
   // 補助線チェックボックス・設定変更
@@ -878,14 +904,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 分割基準変更時の表示切替および幾何平均選択時の警告通知
   elements.quadrantSplitType.addEventListener('change', () => {
-    updateQuadrantWeightVisibility();
+    updateQuadrantSubOptionsVisibility();
     updateQuadrantSplitHint();
-    if (elements.quadrantSplitType.value === 'geometric' && state.currentStats) {
+    if (elements.quadrantSplitType.value === 'custom') {
+      redrawChart();
+    } else if (elements.quadrantSplitType.value === 'geometric' && state.currentStats) {
       if (state.currentStats.geomX === null || state.currentStats.geomY === null) {
         showToast('データに0以下の値が含まれているため、幾何平均の代わりに平均値を表示しています', 'info');
       }
     }
   });
+
+  // 4象限 任意数値入力・クイック設定ボタン
+  [elements.inputQuadrantCustomX, elements.inputQuadrantCustomY].filter(Boolean).forEach(input => {
+    input.addEventListener('input', redrawChart);
+  });
+  if (elements.btnQuadrantSetZero) {
+    elements.btnQuadrantSetZero.addEventListener('click', () => {
+      if (elements.inputQuadrantCustomX) elements.inputQuadrantCustomX.value = '0';
+      if (elements.inputQuadrantCustomY) elements.inputQuadrantCustomY.value = '0';
+      redrawChart();
+    });
+  }
+  if (elements.btnQuadrantSetMean) {
+    elements.btnQuadrantSetMean.addEventListener('click', () => {
+      if (!state.currentStats) return;
+      if (elements.inputQuadrantCustomX) elements.inputQuadrantCustomX.value = Number(state.currentStats.meanX.toFixed(2));
+      if (elements.inputQuadrantCustomY) elements.inputQuadrantCustomY.value = Number(state.currentStats.meanY.toFixed(2));
+      redrawChart();
+    });
+  }
 
   [elements.q1Label, elements.q2Label, elements.q3Label, elements.q4Label].forEach(input => {
     input.addEventListener('input', redrawChart);
@@ -1137,6 +1185,9 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       text += `X軸: 平均=${s.meanX.toFixed(2)}, 中央値=${s.medianX.toFixed(2)}, 幾何平均=${geomXStr}${weightedXStr}, 標準偏差=${s.stdX.toFixed(2)}\n`;
       text += `Y軸: 平均=${s.meanY.toFixed(2)}, 中央値=${s.medianY.toFixed(2)}, 幾何平均=${geomYStr}${weightedYStr}, 標準偏差=${s.stdY.toFixed(2)}\n`;
+      if (elements.quadrantSplitType && elements.quadrantSplitType.value === 'custom') {
+        text += `4象限分割基準 (任意数値): X=${Number(s.splitX.toFixed(4))}, Y=${Number(s.splitY.toFixed(4))}\n`;
+      }
       text += `相関係数 (r): ${reg.r.toFixed(4)}\n`;
       text += `決定係数 (R²): ${reg.r2.toFixed(4)}\n`;
       text += `1次回帰式: y = ${reg.slope.toFixed(4)}x ${sign} ${Math.abs(reg.intercept).toFixed(4)}\n\n`;
@@ -1623,7 +1674,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // 初回起動時のUI状態初期化
-  updateQuadrantWeightVisibility();
+  updateQuadrantSubOptionsVisibility();
   updateQuadrantSplitHint();
 
   // 初回起動: 自動作図は行わず、ユーザーのデータ入力・選択を待機

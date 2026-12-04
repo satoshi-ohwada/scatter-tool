@@ -127,6 +127,7 @@
               <option value="median">中央値 (外れ値対策・上下半々)</option>
               <option value="geometric">幾何平均 (比率・成長率の分析)</option>
               <option value="weighted">加重平均 (売上・人口等の規模重心)</option>
+              <option value="custom">任意の数値 (目標値・基準値0など)</option>
             </select>
             <div id="quadrantSplitHint" style="font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.4;">
               💡 基本・標準：全体バランスを把握したいときに最適
@@ -137,6 +138,25 @@
             <select id="selectQuadrantWeight" class="form-select">
               <option value="">(属性を選択)</option>
             </select>
+          </div>
+          <div class="form-group" id="groupQuadrantCustom" style="display: none; margin-top: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <label class="form-label" style="margin: 0;">分割する基準数値 (X / Y)</label>
+              <div style="display: flex; gap: 4px;">
+                <button type="button" id="btnQuadrantSetZero" class="btn btn-xs" style="padding: 1px 6px; font-size: 10px;" title="X=0, Y=0 をセット">0, 0</button>
+                <button type="button" id="btnQuadrantSetMean" class="btn btn-xs" style="padding: 1px 6px; font-size: 10px;" title="現在のデータの平均値をセット">平均値</button>
+              </div>
+            </div>
+            <div class="row-2col">
+              <div>
+                <label class="form-label" for="inputQuadrantCustomX" style="font-size: 10px; margin-bottom: 2px;">X 基準値</label>
+                <input type="number" id="inputQuadrantCustomX" class="form-input" step="any" placeholder="平均値">
+              </div>
+              <div>
+                <label class="form-label" for="inputQuadrantCustomY" style="font-size: 10px; margin-bottom: 2px;">Y 基準値</label>
+                <input type="number" id="inputQuadrantCustomY" class="form-input" step="any" placeholder="平均値">
+              </div>
+            </div>
           </div>
           <label class="check-label" style="font-size: 11px; font-weight: normal;">
             <input type="checkbox" id="chkQuadrantBg" checked>
@@ -512,7 +532,7 @@
   <script src="js/stats.js?v=14"></script>
   <script src="js/parser.js?v=14"></script>
   <script src="js/label_layout.js?v=15"></script>
-  <script src="js/scatter.js?v=16"></script>
-  <script src="js/app.js?v=16"></script>
+  <script src="js/scatter.js?v=17"></script>
+  <script src="js/app.js?v=17"></script>
 </body>
 </html>

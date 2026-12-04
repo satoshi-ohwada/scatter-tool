@@ -18,8 +18,10 @@ class ScatterPlot {
       pointRadius: 6,
       pointOpacity: 0.75,
       showQuadrant: true,
-      quadrantSplitType: 'mean', // 'mean', 'median', 'geometric', or 'weighted'
+      quadrantSplitType: 'mean', // 'mean', 'median', 'geometric', 'weighted', or 'custom'
       quadrantWeightKey: null,
+      quadrantCustomX: null,
+      quadrantCustomY: null,
       showQuadrantBg: true,
       colorPointsByQuadrant: false,
       clusterMode: false,
@@ -417,6 +419,14 @@ class ScatterPlot {
         splitY = meanY;
         splitTypeName = '平均(重み未設定)';
       }
+    } else if (this.options.quadrantSplitType === 'custom') {
+      const rawCustomX = this.options.quadrantCustomX;
+      const rawCustomY = this.options.quadrantCustomY;
+      const parsedX = (rawCustomX !== null && rawCustomX !== undefined && String(rawCustomX).trim() !== '') ? parseFloat(rawCustomX) : NaN;
+      const parsedY = (rawCustomY !== null && rawCustomY !== undefined && String(rawCustomY).trim() !== '') ? parseFloat(rawCustomY) : NaN;
+      splitX = Number.isFinite(parsedX) ? parsedX : meanX;
+      splitY = Number.isFinite(parsedY) ? parsedY : meanY;
+      splitTypeName = '基準';
     }
 
     // Zスコア標準化
@@ -508,6 +518,18 @@ class ScatterPlot {
       xMax = Math.max(...xValues);
       yMin = Math.min(...yValues);
       yMax = Math.max(...yValues);
+
+      // 任意の数値指定による4象限分割時は、指定した基準線が軸範囲内に収まるよう拡張
+      if (this.options.showQuadrant && this.options.quadrantSplitType === 'custom') {
+        if (Number.isFinite(splitX)) {
+          xMin = Math.min(xMin, splitX);
+          xMax = Math.max(xMax, splitX);
+        }
+        if (Number.isFinite(splitY)) {
+          yMin = Math.min(yMin, splitY);
+          yMax = Math.max(yMax, splitY);
+        }
+      }
 
       // 45度線・1:1比率の場合はスケール範囲を統合
       if (this.options.lockAspect1to1 || this.options.showLine45) {
@@ -893,6 +915,13 @@ class ScatterPlot {
       const qPx = toPx(splitX);
       const qPy = toPy(splitY);
 
+      const formatSplitVal = (val) => {
+        if (this.options.quadrantSplitType === 'custom') {
+          return Number(val.toFixed(4)).toLocaleString();
+        }
+        return val.toFixed(1);
+      };
+
       // X分割線
       if (qPx >= margin.left && qPx <= margin.left + plotW) {
         const vLine = document.createElementNS(svgNS, "line");
@@ -905,14 +934,18 @@ class ScatterPlot {
         vLine.setAttribute("stroke-dasharray", "4,3");
         svg.appendChild(vLine);
 
-        // 基準値表示
+        // 基準値表示 (右端に近い場合は線の左側に折り返し配置)
         const splitLabelX = document.createElementNS(svgNS, "text");
-        splitLabelX.setAttribute("x", qPx + 4);
+        const nearRight = qPx > margin.left + plotW - 90;
+        splitLabelX.setAttribute("x", nearRight ? (qPx - 4) : (qPx + 4));
         splitLabelX.setAttribute("y", margin.top + 14);
+        if (nearRight) {
+          splitLabelX.setAttribute("text-anchor", "end");
+        }
         splitLabelX.setAttribute("fill", theme.axis);
         splitLabelX.setAttribute("font-size", "10");
         splitLabelX.setAttribute("font-weight", "600");
-        splitLabelX.textContent = `${splitTypeName}X: ${splitX.toFixed(1)}`;
+        splitLabelX.textContent = `${splitTypeName}X: ${formatSplitVal(splitX)}`;
         svg.appendChild(splitLabelX);
       }
 
@@ -928,15 +961,16 @@ class ScatterPlot {
         hLine.setAttribute("stroke-dasharray", "4,3");
         svg.appendChild(hLine);
 
-        // 基準値表示
+        // 基準値表示 (上端に近い場合は線の下側に配置)
         const splitLabelY = document.createElementNS(svgNS, "text");
+        const nearTop = qPy < margin.top + 16;
         splitLabelY.setAttribute("x", margin.left + plotW - 6);
-        splitLabelY.setAttribute("y", qPy - 4);
+        splitLabelY.setAttribute("y", nearTop ? (qPy + 12) : (qPy - 4));
         splitLabelY.setAttribute("text-anchor", "end");
         splitLabelY.setAttribute("fill", theme.axis);
         splitLabelY.setAttribute("font-size", "10");
         splitLabelY.setAttribute("font-weight", "600");
-        splitLabelY.textContent = `${splitTypeName}Y: ${splitY.toFixed(1)}`;
+        splitLabelY.textContent = `${splitTypeName}Y: ${formatSplitVal(splitY)}`;
         svg.appendChild(splitLabelY);
       }
 
